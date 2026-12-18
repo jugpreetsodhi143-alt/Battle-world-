@@ -72,14 +72,6 @@ public class MonitorOverlayService extends Service {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | Gravity.END; p.x=12; p.y=140;
-        box.setOnTouchListener(new View.OnTouchListener() {
-            float sx, sy; int ox, oy;
-            public boolean onTouch(View v, android.view.MotionEvent e) {
-                if(e.getAction()==MotionEvent.ACTION_DOWN){sx=e.getRawX();sy=e.getRawY();ox=p.x;oy=p.y;return true;}
-                if(e.getAction()==MotionEvent.ACTION_MOVE){p.x=ox+(int)(sx-e.getRawX());p.y=oy+(int)(e.getRawY()-sy);wm.updateViewLayout(panel,p);return true;}
-                return false;
-            }
-        });
         try { wm.addView(panel,p); } catch(Exception e) { stopSelf(); }
     }
 

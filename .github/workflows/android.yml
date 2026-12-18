@@ -2,7 +2,7 @@ name: Build BATTLE MODE APK
 
 on:
   push:
-    branches: [ "main", "anti-cheat-monitor" ]
+    branches: [ "main", "anti-cheat-monitor", "complete-dev-console" ]
   workflow_dispatch:
 
 jobs:
@@ -25,6 +25,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: BATTLE-MODE-debug-APK
+          name: BATTLE-MODE-dev-console-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

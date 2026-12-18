@@ -2,7 +2,7 @@ name: Build BATTLE MODE APK
 
 on:
   push:
-    branches: [ "main", "anti-cheat-monitor", "complete-dev-console" ]
+    branches: [ "main", "anti-cheat-monitor", "complete-dev-console", "auto-game-detect" ]
   workflow_dispatch:
 
 jobs:

@@ -27,10 +27,9 @@ public class MainActivity extends Activity {
         root.setPadding(22,28,22,24);
         root.setBackgroundColor(Color.rgb(7,12,24));
 
-        TextView title = label("BATTLE MODE",28,Color.WHITE,true);
-        root.addView(title);
-        root.addView(label("DEVELOPER TEST CONSOLE",13,cyan,true));
-        TextView intro = label("A standalone control panel for testing your own game. Controls are prepared for future game-code integration; they do not modify another game's gameplay.",14,Color.LTGRAY,false);
+        root.addView(label("BATTLE MODE",28,Color.WHITE,true));
+        root.addView(label("AUTOMATIC GAME DETECTION",13,cyan,true));
+        TextView intro = label("Enable the monitor once. When Android reports a foreground app as a game, BATTLE MODE opens its floating developer panel automatically and hides it when you leave the game.",14,Color.LTGRAY,false);
         intro.setPadding(0,16,0,18); root.addView(intro);
 
         root.addView(label("DEVICE PERMISSIONS",15,Color.WHITE,true));
@@ -44,24 +43,29 @@ public class MainActivity extends Activity {
         root.addView(overlay);
 
         usageStatus = label("",12,Color.LTGRAY,false); usageStatus.setPadding(0,12,0,0); root.addView(usageStatus);
-        Button usage = button("ENABLE AUTOMATIC GAME DETECTION");
+        Button usage = button("ENABLE USAGE ACCESS");
         usage.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
         root.addView(usage);
 
-        Button start = button("START BATTLE MODE PANEL");
+        Button start = button("ENABLE AUTO-DETECTION");
         start.setOnClickListener(v -> {
             if(Build.VERSION.SDK_INT>=23 && !Settings.canDrawOverlays(this)) {
                 Toast.makeText(this,"Grant floating panel permission first.",Toast.LENGTH_LONG).show(); return;
             }
+            if(!hasUsageAccess()){
+                Toast.makeText(this,"Enable Usage Access first.",Toast.LENGTH_LONG).show();
+                startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));return;
+            }
             Intent i = new Intent(this,MonitorOverlayService.class);
             if(Build.VERSION.SDK_INT>=26) startForegroundService(i); else startService(i);
-            Toast.makeText(this,"BATTLE MODE panel started.",Toast.LENGTH_SHORT).show();
+            Toast.makeText(this,"Auto-detection enabled. Open a game to show the panel.",Toast.LENGTH_LONG).show();
         });
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1,58); sp.topMargin=18; root.addView(start,sp);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1,58);
+        sp.topMargin=18; root.addView(start,sp);
 
-        root.addView(label("AVAILABLE CONTROL MODULES",15,Color.WHITE,true));
-        root.addView(label("Aim assist • Enemy radar • Enemy distance • God mode • Unlimited health • Unlimited ammo • Speed boost • Super jump • Damage tuning",13,Color.LTGRAY,false));
-        TextView warning = label("Each gameplay module is currently a UI toggle only. Actual effects require integration into your own game's source code. Automatic detection uses Android Usage Access and may not identify every game.",12,Color.rgb(255,196,90),false);
+        root.addView(label("DEVELOPER TEST SETTINGS",15,Color.WHITE,true));
+        root.addView(label("Aim-training configuration • Recoil-test configuration • Sensitivity profiles • Tracking diagnostics",13,Color.LTGRAY,false));
+        TextView warning = label("The panel contains local test controls only. It cannot alter another app or activate aimbot/no-recoil in live multiplayer. Actual game behavior requires an authorized UE4 integration. Automatic detection depends on Android's game category and Usage Access.",12,Color.rgb(255,196,90),false);
         warning.setPadding(0,18,0,0); root.addView(warning);
 
         ScrollView scroll = new ScrollView(this); scroll.addView(root); setContentView(scroll);
@@ -71,7 +75,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume(){super.onResume();refreshPermissions();}
     private void refreshPermissions(){
         if(overlayStatus!=null) overlayStatus.setText("Floating panel: "+(Build.VERSION.SDK_INT<23 || Settings.canDrawOverlays(this)?"GRANTED":"NOT GRANTED"));
-        if(usageStatus!=null) usageStatus.setText("Automatic game detection: "+(hasUsageAccess()?"GRANTED":"NEEDS USAGE ACCESS"));
+        if(usageStatus!=null) usageStatus.setText("Usage Access: "+(hasUsageAccess()?"GRANTED":"NEEDS PERMISSION"));
     }
     private boolean hasUsageAccess(){
         try {

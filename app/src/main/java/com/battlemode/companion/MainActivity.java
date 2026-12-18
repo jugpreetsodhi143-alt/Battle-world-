@@ -1,163 +1,46 @@
 package com.battlemode.companion;
 
 import android.app.Activity;
-import android.animation.ValueAnimator;
-import android.content.Context;
-import android.graphics.Canvas;
-import android.graphics.Paint;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.os.Bundle;
 import android.view.Gravity;
-import android.view.View;
-import android.view.animation.DecelerateInterpolator;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.SeekBar;
-import android.widget.TextView;
+import android.widget.*;
 
 public class MainActivity extends Activity {
-    private AimLabView aimView;
-    private TextView strengthLabel;
-    private int strength = 5;
-    private String selectedZone = "HEAD";
-
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(8, 12, 22));
-        getWindow().setNavigationBarColor(Color.rgb(8, 12, 22));
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(20, 24, 20, 18);
-        root.setBackgroundColor(Color.rgb(8, 12, 22));
-
-        root.addView(label("BATTLE MODE", 27, Color.WHITE, true));
-        root.addView(label("AIM ASSIST • DEVELOPER TEST LAB", 12, Color.rgb(0, 210, 255), true));
-        TextView notice = label("Standalone simulation only — does not control BGMI or any other game.", 13, Color.LTGRAY, false);
-        notice.setPadding(0, 12, 0, 12);
-        root.addView(notice);
-
-        aimView = new AimLabView(this);
-        LinearLayout.LayoutParams canvasParams = new LinearLayout.LayoutParams(-1, 0, 1f);
-        canvasParams.topMargin = 10; canvasParams.bottomMargin = 12;
-        root.addView(aimView, canvasParams);
-
-        root.addView(label("SELECT TARGET ZONE", 13, Color.WHITE, true));
-        LinearLayout zones = new LinearLayout(this);
-        zones.setOrientation(LinearLayout.HORIZONTAL);
-        String[] choices = {"HEAD", "NECK", "BODY", "FOOT"};
-        for (final String zone : choices) {
-            Button b = new Button(this);
-            b.setText(zone); b.setTextSize(10); b.setAllCaps(false);
-            b.setOnClickListener(v -> selectZone(zone));
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, 54, 1f);
-            p.setMargins(2, 5, 2, 5); zones.addView(b, p);
-        }
-        root.addView(zones);
-
-        strengthLabel = label("AIM STRENGTH: 5 / 10", 14, Color.WHITE, true);
-        strengthLabel.setPadding(0, 10, 0, 0); root.addView(strengthLabel);
-        SeekBar slider = new SeekBar(this);
-        slider.setMax(9); slider.setProgress(4);
-        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int value, boolean user) {
-                strength = value + 1;
-                strengthLabel.setText("AIM STRENGTH: " + strength + " / 10");
-                aimView.setStrength(strength);
-            }
-            @Override public void onStartTrackingTouch(SeekBar bar) {}
-            @Override public void onStopTrackingTouch(SeekBar bar) {}
-        });
-        root.addView(slider);
-
-        Button demo = new Button(this);
-        demo.setText("RUN AIM ASSIST DEMO"); demo.setTextSize(15);
-        demo.setOnClickListener(v -> aimView.runDemo(selectedZone, strength));
-        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(-1, 58);
-        dp.topMargin = 12; root.addView(demo, dp);
-
-        TextView footer = label("For testing aim logic in a game you own or control.", 11, Color.GRAY, false);
-        footer.setGravity(Gravity.CENTER); footer.setPadding(0, 12, 0, 0); root.addView(footer);
+    private TextView permissionStatus;
+    @Override public void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().setStatusBarColor(Color.rgb(8,12,22));
+        getWindow().setNavigationBarColor(Color.rgb(8,12,22));
+        LinearLayout root=new LinearLayout(this); root.setOrientation(1);
+        root.setPadding(22,30,22,24); root.setBackgroundColor(Color.rgb(8,12,22));
+        root.addView(label("BATTLE MODE",28,Color.WHITE,true));
+        root.addView(label("LIVE ANTI-CHEAT MONITOR",13,Color.rgb(0,215,255),true));
+        TextView note=label("Companion overlay for controlled anti-cheat research. It does not read BGMI memory, inspect live opponents, or verify cheating in a match.",14,Color.LTGRAY,false);
+        note.setPadding(0,18,0,18); root.addView(note);
+        root.addView(label("MONITOR MODULES",15,Color.WHITE,true));
+        root.addView(label("• Aimbot-like aim-pattern test simulator\n• Suspicious tracking-pattern test simulator\n• Floating test-alert panel\n• Local test alert counter",14,Color.LTGRAY,false));
+        permissionStatus=label("",13,Color.rgb(255,196,70),true); permissionStatus.setPadding(0,22,0,12); root.addView(permissionStatus);
+        Button permission=new Button(this); permission.setText("ENABLE DISPLAY OVER OTHER APPS");
+        permission.setOnClickListener(v -> { if(Build.VERSION.SDK_INT>=23 && !Settings.canDrawOverlays(this)){Intent i=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:"+getPackageName()));startActivity(i);} else startMonitor(); });
+        root.addView(permission);
+        Button start=new Button(this); start.setText("START FLOATING MONITOR");
+        start.setOnClickListener(v -> { if(Build.VERSION.SDK_INT>=23 && !Settings.canDrawOverlays(this)){Toast.makeText(this,"Please grant overlay permission first.",Toast.LENGTH_LONG).show();} else startMonitor(); });
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,60);p.topMargin=12;root.addView(start,p);
+        Button game=new Button(this);game.setText("OPEN BGMI");
+        game.setOnClickListener(v->{Intent launch=getPackageManager().getLaunchIntentForPackage("com.pubg.imobile");if(launch!=null)startActivity(launch);else Toast.makeText(this,"BGMI app not found. Open it manually.",Toast.LENGTH_LONG).show();});
+        root.addView(game);
+        root.addView(label("Important: overlay test buttons generate simulated signals only. They do not detect actual cheats or interact with BGMI.",12,Color.GRAY,false));
         setContentView(root);
-        selectZone("HEAD");
+        updatePermission();
     }
-
-    private void selectZone(String zone) {
-        selectedZone = zone;
-        aimView.setSelectedZone(zone);
-    }
-
-    private TextView label(String value, int size, int color, boolean bold) {
-        TextView t = new TextView(this);
-        t.setText(value); t.setTextSize(size); t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        return t;
-    }
-
-    private static class AimLabView extends View {
-        private final Paint p = new Paint(3);
-        private String zone = "HEAD";
-        private float crossX = 0.22f, crossY = 0.78f;
-        private int strength = 5;
-        private ValueAnimator animator;
-
-        AimLabView(Context context) { super(context); }
-        void setSelectedZone(String z) { zone = z; invalidate(); }
-        void setStrength(int s) { strength = s; }
-
-        void runDemo(String z, int power) {
-            zone = z; strength = power;
-            if (animator != null) animator.cancel();
-            final float[] target = zonePoint(z);
-            final float startX = crossX, startY = crossY;
-            float factor = 0.25f + (power / 10f) * 0.75f;
-            final float endX = startX + (target[0] - startX) * factor;
-            final float endY = startY + (target[1] - startY) * factor;
-            animator = ValueAnimator.ofFloat(0f, 1f);
-            animator.setDuration(350 + (11 - power) * 65L);
-            animator.setInterpolator(new DecelerateInterpolator());
-            animator.addUpdateListener(a -> {
-                float f = (float) a.getAnimatedValue();
-                crossX = startX + (endX - startX) * f;
-                crossY = startY + (endY - startY) * f;
-                invalidate();
-            });
-            animator.start();
-        }
-
-        private float[] zonePoint(String z) {
-            if ("HEAD".equals(z)) return new float[]{0.50f, 0.25f};
-            if ("NECK".equals(z)) return new float[]{0.50f, 0.36f};
-            if ("BODY".equals(z)) return new float[]{0.50f, 0.53f};
-            return new float[]{0.50f, 0.82f};
-        }
-
-        @Override protected void onDraw(Canvas c) {
-            super.onDraw(c);
-            float w = getWidth(), h = getHeight();
-            p.setColor(Color.rgb(15, 24, 40)); p.setStyle(Paint.Style.FILL);
-            c.drawRoundRect(0, 0, w, h, 22, 22, p);
-            p.setColor(Color.rgb(34, 51, 72)); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1);
-            for (int i = 1; i < 5; i++) c.drawLine(w*i/5f, 0, w*i/5f, h, p);
-            for (int i = 1; i < 6; i++) c.drawLine(0, h*i/6f, w, h*i/6f, p);
-            float cx = w*0.50f, top = h*0.16f;
-            p.setStyle(Paint.Style.FILL); p.setColor(Color.rgb(90, 110, 135));
-            c.drawCircle(cx, top+h*0.10f, w*0.075f, p);
-            c.drawRoundRect(cx-w*0.11f, top+h*0.18f, cx+w*0.11f, top+h*0.57f, 24, 24, p);
-            c.drawRoundRect(cx-w*0.10f, top+h*0.55f, cx-w*0.015f, top+h*0.79f, 12, 12, p);
-            c.drawRoundRect(cx+w*0.015f, top+h*0.55f, cx+w*0.10f, top+h*0.79f, 12, 12, p);
-            float[] q = zonePoint(zone); float zx=q[0]*w, zy=q[1]*h;
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3); p.setColor(Color.rgb(0,220,255));
-            c.drawCircle(zx, zy, 18, p);
-            p.setStyle(Paint.Style.FILL); p.setTextSize(12); p.setTypeface(Typeface.DEFAULT_BOLD);
-            c.drawText("SELECTED: " + zone, 18, 28, p);
-            float ax=crossX*w, ay=crossY*h;
-            p.setColor(Color.rgb(255,196,70)); p.setStrokeWidth(3); p.setStyle(Paint.Style.STROKE);
-            c.drawCircle(ax, ay, 17, p);
-            c.drawLine(ax-25,ay,ax-7,ay,p); c.drawLine(ax+7,ay,ax+25,ay,p);
-            c.drawLine(ax,ay-25,ax,ay-7,p); c.drawLine(ax,ay+7,ax,ay+25,p);
-            p.setStyle(Paint.Style.FILL); p.setTextSize(11);
-            c.drawText("SIMULATED CROSSHAIR", 18, h-18, p);
-        }
-    }
+    @Override protected void onResume(){super.onResume();updatePermission();}
+    private void updatePermission(){if(permissionStatus!=null)permissionStatus.setText(Build.VERSION.SDK_INT<23 || Settings.canDrawOverlays(this)?"OVERLAY PERMISSION: GRANTED":"OVERLAY PERMISSION: REQUIRED");}
+    private void startMonitor(){Intent i=new Intent(this,MonitorOverlayService.class);if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);Toast.makeText(this,"Floating monitor started. You can now open BGMI.",Toast.LENGTH_LONG).show();}
+    private TextView label(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
 }
